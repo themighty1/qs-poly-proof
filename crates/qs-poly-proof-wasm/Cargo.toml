@@ -1,0 +1,25 @@
+[package]
+name = "qs-poly-proof-wasm"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+name = "qs_poly_proof_wasm"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+qs-poly-proof-core = { path = "../qs-poly-proof-core" }
+rand = { version = "0.9", default-features = false, features = ["std", "std_rng", "thread_rng"] }
+wasm-bindgen = "0.2"
+js-sys = "0.3"
+web-sys = { version = "0.3", features = ["console", "Window", "Performance"] }
+console_error_panic_hook = "0.1"
+# Force getrandom to use the browser's crypto.getRandomValues when compiled
+# for wasm32 (transitively pulled in by rand / mpz-core). Harmless on native.
+getrandom = { version = "0.3", features = ["wasm_js"] }
+getrandom_02 = { package = "getrandom", version = "0.2", features = ["js"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

@@ -1,0 +1,13 @@
+[workspace]
+members = ["crates/qs-poly-proof-core", "crates/qs-poly-proof-wasm"]
+resolver = "2"
+
+# Browser WASM release profile. Mirrors the mpz/SP1 pattern: LTO, single
+# codegen unit, and panic=abort (saves a ton of unwinding code in the wasm
+# binary). Invoked via `wasm-pack build --profile wasm`.
+[profile.wasm]
+inherits = "release"
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"

@@ -1,0 +1,37 @@
+[package]
+name = "qs-poly-proof-core"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+name = "qs_poly_proof_core"
+
+[dependencies]
+mpz-core = { git = "https://github.com/tlsnotary/mpz", rev = "2974a837", default-features = false }
+rand = { version = "0.9", optional = true }
+serde = { version = "1.0", features = ["derive"] }
+thiserror = "1"
+
+[features]
+default = []
+# Instrument every Gf64::gfmul with a global atomic counter. Off by default
+# so tests, benches, and perf-pipeline runs of the profile binaries
+# reflect real field-op cost. Enable via `--features profile-count` when
+# you want per-eval mul counts from the profile binaries.
+profile-count = []
+# Enables the optional `rand` dependency needed by the profile binaries.
+# Independent of `profile-count` so the binaries can be built either way.
+bin = ["rand"]
+
+[dev-dependencies]
+rand = "0.9"
+criterion = { version = "0.5", default-features = false }
+
+[[bench]]
+name = "prover"
+harness = false
+
+[[bin]]
+name = "profile-prover"
+path = "src/bin/profile_prover_dag.rs"
+required-features = ["bin"]

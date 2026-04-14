@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>QS poly-proof DAG profiler (WASM)</title>
+    <style>
+      :root { color-scheme: dark light; }
+      body {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        max-width: 720px;
+        margin: 2em auto;
+        padding: 0 1em;
+      }
+      h1 { font-size: 1.2em; }
+      label { display: block; margin: 0.6em 0 0.2em; }
+      select { padding: 0.3em; font-family: inherit; }
+      button {
+        margin-top: 0.8em;
+        padding: 0.4em 1em;
+        font-family: inherit;
+      }
+      button:disabled { opacity: 0.5; }
+      pre {
+        background: #1113;
+        padding: 0.8em;
+        border-radius: 4px;
+        white-space: pre-wrap;
+        min-height: 8em;
+      }
+      .row { display: flex; gap: 2em; flex-wrap: wrap; align-items: end; }
+      .row > div { flex: 1 1 auto; }
+    </style>
+  </head>
+  <body>
+    <h1>QuickSilver poly-proof — DAG prover profiler</h1>
+    <p>
+      Runs the same workload as <code>profile-prover-dag</code>: generates
+      N random evaluations of the step-circuit fixtures (weighted by
+      per-step instantiation counts), compiles the circuits to the DAG,
+      and times <code>Prover::accumulate</code>.
+      Timings use <code>performance.now()</code>.
+    </p>
+
+    <div class="row">
+      <div>
+        <label for="n">Number of evaluations</label>
+        <select id="n">
+          <option value="100000">100,000</option>
+          <option value="200000">200,000</option>
+          <option value="300000">300,000</option>
+          <option value="400000">400,000</option>
+          <option value="500000">500,000</option>
+          <option value="600000">600,000</option>
+          <option value="700000">700,000</option>
+          <option value="800000">800,000</option>
+          <option value="900000">900,000</option>
+          <option value="1000000" selected>1,000,000</option>
+        </select>
+      </div>
+    </div>
+    <button id="run">Run</button>
+    <pre id="out">Ready.</pre>
+
+    <script type="module">
+      import init, { run_profile } from "./pkg/qs_poly_proof_wasm.js";
+
+      const out = document.getElementById("out");
+      const btn = document.getElementById("run");
+      const sel = document.getElementById("n");
+
+      out.textContent = "Loading WASM module...";
+      await init();
+      out.textContent = "Ready. Click Run.";
+
+      btn.addEventListener("click", () => {
+        const n = parseInt(sel.value, 10);
+        btn.disabled = true;
+        out.textContent = `Running ${n.toLocaleString()} evaluations...`;
+        // defer so the UI gets a chance to paint the "Running..." text
+        setTimeout(() => {
+          try {
+            const t_start = performance.now();
+            const r = run_profile(n);
+            const t_total = performance.now() - t_start;
+            out.textContent = [
+              `num_evals:      ${r.num_evals.toLocaleString()}`,
+              ``,
+              `setup:          ${r.setup_ms.toFixed(1)} ms`,
+              `compile (DAG):  ${r.compile_ms.toFixed(1)} ms`,
+              `accumulate:     ${r.accumulate_ms.toFixed(1)} ms`,
+              ``,
+              `throughput:     ${r.evals_per_sec.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ",")} evals/sec`,
+              `per-eval:       ${r.us_per_eval.toFixed(3)} µs/eval`,
+              ``,
+              `wall (incl JS): ${t_total.toFixed(1)} ms`,
+            ].join("\n");
+          } catch (e) {
+            out.textContent = `Error: ${e}`;
+            console.error(e);
+          } finally {
+            btn.disabled = false;
+          }
+        }, 30);
+      });
+    </script>
+  </body>
+</html>

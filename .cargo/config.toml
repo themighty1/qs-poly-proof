@@ -1,0 +1,11 @@
+[target.x86_64-unknown-linux-gnu]
+rustflags = ["-C", "target-feature=+pclmulqdq,+vpclmulqdq,+avx2"]
+
+# Browser WASM build: enable SIMD128 + bulk-memory, and point getrandom at
+# the browser's crypto.getRandomValues. `+simd128` is the flag that actually
+# moves the needle for Gf64::gfmul's software clmul loop on wasm32.
+[target.wasm32-unknown-unknown]
+rustflags = [
+    "-C", "target-feature=+simd128,+bulk-memory",
+    "--cfg", 'getrandom_backend="wasm_js"',
+]
